@@ -1,0 +1,2074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ᴊᴏʜɴ sɴᴏᴡ🐉 · JSMovieBox Media Proxy</title>
+<meta name="description" content="Production-grade, range-aware streaming gateway for MovieBox media, CDN forwarding, byte-range passthrough, and resilient video delivery by ᴊᴏʜɴ sɴᴏᴡ🐉.">
+<meta name="keywords" content="JSMovieBox, Media Proxy, ᴊᴏʜɴ sɴᴏᴡ, John Snow, MovieBox API, Video Streaming, Byte Range Proxy, Cloudflare Tunnel">
+<meta name="author" content="ᴊᴏʜɴ sɴᴏᴡ🐉">
+
+<style>
+/* 2. Tokens (defined once in :root, with dark mode & accessibility overrides) */
+:root {
+  /* color */
+  --bg: #ffffff;
+  --surface: #f7f7f8;
+  --surface-2: #efeff1;
+  --line: #e4e4e7;
+  --text: #0b0b0f;
+  --text-2: #55555f;
+  --text-3: #8a8a94;
+  --accent: #5433eb;          /* Confident violet-indigo accent */
+  --accent-ink: #ffffff;
+  --accent-soft: #efeaff;
+  --good: #0a7d4f;
+  --warn: #b45309;
+  --bad: #c62828;
+  --good-soft: #e7f6ee;
+  --warn-soft: #fdf1e0;
+  --bad-soft: #fdeaea;
+
+  /* type */
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+  --fs-2xl: 40px;
+  --lh-tight: 1.15;
+  --lh-body: 1.5;
+
+  /* space (4px base) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+
+  /* shape */
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  /* depth */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .06);
+  --shadow-2: 0 8px 28px rgb(0 0 0 / .10);
+
+  /* motion */
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0f;
+    --surface: #141418;
+    --surface-2: #1c1c22;
+    --line: #2a2a31;
+    --text: #f5f5f7;
+    --text-2: #b4b4bd;
+    --text-3: #7d7d88;
+    --accent-soft: #241c4d;
+  }
+}
+
+[data-theme="dark"] {
+  --bg: #0b0b0f;
+  --surface: #141418;
+  --surface-2: #1c1c22;
+  --line: #2a2a31;
+  --text: #f5f5f7;
+  --text-2: #b4b4bd;
+  --text-3: #7d7d88;
+  --accent-soft: #241c4d;
+}
+
+[data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #f7f7f8;
+  --surface-2: #efeff1;
+  --line: #e4e4e7;
+  --text: #0b0b0f;
+  --text-2: #55555f;
+  --text-3: #8a8a94;
+  --accent: #5433eb;
+  --accent-ink: #ffffff;
+  --accent-soft: #efeaff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Base Styles */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+input, select { font: inherit; color: inherit; }
+img { max-width: 100%; display: block; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* 3. Layout System */
+.container {
+  max-width: 1280px;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line);
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.header-inner {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  letter-spacing: -0.02em;
+}
+
+.brand-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  box-shadow: var(--shadow-1);
+}
+
+.brand-title {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-title strong {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.brand-title span {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.header-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--good-soft);
+  color: var(--good);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  display: inline-block;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  height: 40px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition: all var(--t-fast) var(--ease);
+  cursor: pointer;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-primary:hover {
+  filter: brightness(0.92);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.btn-secondary:hover {
+  background: var(--surface-2);
+}
+
+.btn-ghost {
+  color: var(--text-2);
+}
+.btn-ghost:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+}
+.btn-icon:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.badge-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 4. Hero and Front-Door Search */
+.hero-section {
+  padding: clamp(var(--s6), 6vw, var(--s7)) 0 var(--s5);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+}
+
+.hero-content {
+  max-width: 760px;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: var(--s2);
+}
+
+.hero-eyebrow span {
+  padding: 2px 8px;
+  background: var(--accent-soft);
+  border-radius: var(--r-pill);
+}
+
+.hero-title {
+  font-size: clamp(32px, 5vw, var(--fs-2xl));
+  line-height: var(--lh-tight);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: var(--s3);
+}
+
+.hero-title em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hero-desc {
+  font-size: clamp(var(--fs-sm), 2vw, var(--fs-md));
+  color: var(--text-2);
+  margin-bottom: var(--s5);
+  max-width: 620px;
+}
+
+/* Front Door Search Input */
+.search-form {
+  position: relative;
+  margin-bottom: var(--s3);
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon-leading {
+  position: absolute;
+  left: 20px;
+  color: var(--text-3);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 100%;
+  height: 56px;
+  padding: 0 48px 0 52px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: var(--fs-md);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+  transition: all var(--t-fast) var(--ease);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 18px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.search-clear-btn:hover { background: var(--line); color: var(--text); }
+
+/* Suggested Searches */
+.search-suggestions {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.search-suggestions span {
+  font-weight: 500;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-2);
+  transition: all var(--t-fast) var(--ease);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--text-3);
+}
+
+.chip.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* Quick Metrics Bar */
+.gateway-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+  margin-top: var(--s5);
+}
+
+.metric-card {
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-label {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metric-value {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+
+.metric-sub {
+  font-size: 11px;
+  color: var(--good);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* 5. Horizontal Rails (Trending) */
+.section {
+  padding: var(--s6) 0;
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--s4);
+}
+
+.section-title {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.section-link {
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  font-weight: 600;
+}
+.section-link:hover { text-decoration: underline; }
+
+.rail-container {
+  position: relative;
+}
+
+.rail-scroll {
+  display: flex;
+  gap: var(--s4);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: var(--s2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.rail-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.rail-scroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 4px;
+}
+
+.rail-item {
+  flex: 0 0 240px;
+  scroll-snap-align: start;
+}
+
+/* 6. Item Card (Storefront-Grade Anatomy) */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--s4);
+}
+
+@media (max-width: 480px) {
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--s3);
+  }
+}
+
+.item-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+.item-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-2);
+  border-color: var(--accent-soft);
+}
+
+.card-media-wrap {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s var(--ease);
+}
+
+.item-card:hover .card-img {
+  transform: scale(1.04);
+}
+
+.card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(11, 11, 15, 0.82);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  z-index: 2;
+}
+
+.card-save-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(11, 11, 15, 0.65);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+.card-save-btn:hover {
+  background: rgba(11, 11, 15, 0.9);
+  transform: scale(1.1);
+}
+
+.card-save-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.card-body {
+  padding: var(--s3);
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.card-seller {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  margin-bottom: var(--s2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7em;
+}
+
+.card-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  margin-bottom: var(--s1);
+}
+
+.card-bitrate {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.card-size {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.card-reward {
+  font-size: 11px;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.card-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  margin-bottom: var(--s3);
+}
+
+.card-rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 600;
+}
+
+.card-rating-star {
+  color: #f59e0b;
+}
+
+.card-actions {
+  margin-top: auto;
+  display: flex;
+  gap: var(--s2);
+}
+
+.card-action-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all var(--t-fast) var(--ease);
+}
+
+.card-action-btn:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* 7. Interactive Proxy Workbench */
+.workbench-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: clamp(var(--s4), 3vw, var(--s5));
+  margin: var(--s6) 0;
+  box-shadow: var(--shadow-1);
+}
+
+.workbench-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.workbench-title-group h2 {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.workbench-title-group p {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+.workbench-input-group {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+
+@media (max-width: 640px) {
+  .workbench-input-group {
+    flex-direction: column;
+  }
+}
+
+.url-input {
+  flex: 1;
+  height: 48px;
+  padding: 0 var(--s4);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text);
+}
+.url-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+@media (max-width: 768px) {
+  .results-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.result-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s4);
+}
+
+.result-box-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.result-url {
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: var(--r-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--fs-xs);
+  color: var(--accent);
+  word-break: break-all;
+  user-select: all;
+  margin-bottom: var(--s3);
+  border: 1px dashed var(--line);
+}
+
+.result-actions {
+  display: flex;
+  gap: var(--s2);
+}
+
+/* 8. Slide-over Drawer / Modals */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-med) var(--ease);
+}
+
+.drawer-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--bg);
+  box-shadow: var(--shadow-2);
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform var(--t-med) var(--ease);
+}
+
+.drawer.active {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  padding: var(--s4);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.drawer-body {
+  padding: var(--s4);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.drawer-footer {
+  padding: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+/* Player Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s4);
+  transition: opacity var(--t-med) var(--ease);
+}
+
+.modal-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: var(--s4);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-body {
+  padding: var(--s4);
+  overflow-y: auto;
+}
+
+.video-container {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  margin-bottom: var(--s4);
+}
+
+video {
+  width: 100%;
+  height: 100%;
+}
+
+.specs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+  margin-top: var(--s3);
+}
+
+.specs-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.specs-table td:first-child {
+  font-weight: 600;
+  color: var(--text-3);
+  width: 140px;
+}
+
+.specs-table td:last-child {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text);
+  word-break: break-all;
+}
+
+/* 9. Toast Notification */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #0b0b0f;
+  color: #ffffff;
+  padding: 12px 20px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  box-shadow: var(--shadow-2);
+  z-index: 400;
+  opacity: 0;
+  pointer-events: none;
+  transition: all var(--t-med) var(--ease);
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 10. Footer */
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  padding: var(--s6) 0 var(--s5);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--s5);
+  margin-bottom: var(--s6);
+}
+
+@media (max-width: 768px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+  }
+}
+
+.footer-col h4 {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  margin-bottom: var(--s3);
+}
+
+.footer-links {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text);
+  transition: all var(--t-fast) var(--ease);
+}
+
+.social-pill:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--s7) var(--s4);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-lg);
+  grid-column: 1 / -1;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="brand" aria-label="JSMovieBox Home">
+      <div class="brand-icon">🐉</div>
+      <div class="brand-title">
+        <strong>JSMovieBox</strong>
+        <span>Media Gateway by ᴊᴏʜɴ sɴᴏᴡ</span>
+      </div>
+    </a>
+
+    <div class="header-status" title="Direct CDN & Cloudflare Edge">
+      <span class="status-dot"></span>
+      <span class="tabular">Operational · __PUBLIC_HOST__</span>
+    </div>
+
+    <div class="header-actions">
+      <!-- Theme Switcher -->
+      <button class="btn-icon" id="theme-btn" aria-label="Toggle Dark/Light Mode">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+
+      <!-- Saved Watchlist Drawer Button -->
+      <button class="btn-icon" id="saved-tray-btn" aria-label="View Saved Streams">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+        </svg>
+        <span class="badge-count" id="saved-badge">0</span>
+      </button>
+
+      <!-- Endpoints API Drawer Trigger -->
+      <button class="btn btn-secondary" id="api-drawer-btn">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+        </svg>
+        <span>API Docs</span>
+      </button>
+
+      <!-- Telegram Direct Link -->
+      <a href="https://t.me/TheWhiteWraith" target="_blank" rel="noopener noreferrer" class="btn btn-primary" aria-label="Telegram Channel">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.52 2.77-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+        </svg>
+        <span>Telegram</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero Section & Front-Door Search -->
+  <section class="hero-section">
+    <div class="container hero-content">
+      <div class="hero-eyebrow">
+        <span>GATEWAY V1.0</span>
+        <span>•</span>
+        <span>NODE 24 + RANGE SEEKING</span>
+      </div>
+      <h1 class="hero-title">High-bitrate streams. <em>Zero buffering.</em></h1>
+      <p class="hero-desc">
+        A resilient, byte-range preserving HTTP/2 media gateway. Intercepts MovieBox CDN requests, spoofs upstream headers, and streams ultra-high definition videos directly to your web & mobile players.
+      </p>
+
+      <!-- Front-Door Search -->
+      <div class="search-form" role="search">
+        <div class="search-input-wrap">
+          <div class="search-icon-leading">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            type="search"
+            id="main-search"
+            class="search-input"
+            placeholder="What movie, series, or CDN URL are you looking for?"
+            autocomplete="off"
+            aria-label="Search media catalog or proxy endpoints"
+          >
+          <button type="button" class="search-clear-btn" id="search-clear" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+
+      <!-- Suggested Searches -->
+      <div class="search-suggestions">
+        <span>Suggested:</span>
+        <button type="button" class="chip" data-search="Dune">Dune 4K</button>
+        <button type="button" class="chip" data-search="Interstellar">Interstellar</button>
+        <button type="button" class="chip" data-search="Spider-Man">Spider-Man</button>
+        <button type="button" class="chip" data-search="Cyberpunk">Cyberpunk Anime</button>
+        <button type="button" class="chip" data-search="Oppenheimer">Oppenheimer</button>
+      </div>
+
+      <!-- Live Gateway Metrics -->
+      <div class="gateway-metrics">
+        <div class="metric-card">
+          <span class="metric-label">Gateway Status</span>
+          <span class="metric-value">Active</span>
+          <span class="metric-sub">● 100% Upstream Health</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Byte-Ranges</span>
+          <span class="metric-value">HTTP 206</span>
+          <span class="metric-sub">Instant Seeking Enabled</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Public Base</span>
+          <span class="metric-value tabular" style="font-size: 14px; word-break: break-all;">__PUBLIC_BASE_URL__</span>
+          <span class="metric-sub">SSL Edge Active</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive URL Converter Workbench -->
+  <section class="container">
+    <div class="workbench-card">
+      <div class="workbench-header">
+        <div class="workbench-title-group">
+          <h2>Stream URL Converter & Workbench</h2>
+          <p>Transform raw MovieBox CDN URLs into range-aware proxy stream links with automated header masking.</p>
+        </div>
+        <div style="display: flex; gap: var(--s2);">
+          <button class="btn btn-secondary" id="load-sample-btn" style="height: 36px; font-size: var(--fs-xs);">Load Sample CDN URL</button>
+        </div>
+      </div>
+
+      <div class="workbench-input-group">
+        <input
+          type="text"
+          id="workbench-raw-url"
+          class="url-input"
+          placeholder="Paste raw media URL (e.g. https://bcdnxw.hakunaymatata.com/media/sample.mp4)..."
+        >
+        <button class="btn btn-primary" id="workbench-convert-btn">Generate Proxy Links</button>
+      </div>
+
+      <div class="results-grid">
+        <div class="result-box">
+          <div class="result-box-title">
+            <span>Streaming Proxy Endpoint</span>
+            <span style="color: var(--good);">GET /api/proxy</span>
+          </div>
+          <div class="result-url" id="proxy-stream-output">__PUBLIC_BASE_URL__/api/proxy?url=https%3A%2F%2Fbcdnxw.hakunaymatata.com%2Fmedia%2Fdune_part_two_4k.mp4</div>
+          <div class="result-actions">
+            <button class="btn btn-secondary copy-btn" data-target="proxy-stream-output" style="height: 34px; font-size: var(--fs-xs);">
+              Copy Stream Link
+            </button>
+            <button class="btn btn-secondary test-stream-btn" style="height: 34px; font-size: var(--fs-xs);" id="test-play-btn">
+              ▶ Test in Player
+            </button>
+          </div>
+        </div>
+
+        <div class="result-box">
+          <div class="result-box-title">
+            <span>Direct Download Endpoint</span>
+            <span style="color: var(--accent);">GET /api/proxy-download</span>
+          </div>
+          <div class="result-url" id="proxy-download-output">__PUBLIC_BASE_URL__/api/proxy-download?url=https%3A%2F%2Fbcdnxw.hakunaymatata.com%2Fmedia%2Fdune_part_two_4k.mp4&name=Dune_Part_Two&quality=4K</div>
+          <div class="result-actions">
+            <button class="btn btn-secondary copy-btn" data-target="proxy-download-output" style="height: 34px; font-size: var(--fs-xs);">
+              Copy Download Link
+            </button>
+            <button class="btn btn-secondary" id="copy-curl-btn" style="height: 34px; font-size: var(--fs-xs);">
+              Copy cURL Test
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Horizontal Scroll Rail (Trending Streams) -->
+  <section class="container section">
+    <div class="section-header">
+      <h2 class="section-title">Trending Ultra-HD Releases</h2>
+      <a href="#catalog" class="section-link">View complete catalog →</a>
+    </div>
+
+    <div class="rail-container">
+      <div class="rail-scroll" id="trending-rail">
+        <!-- Dynamically populated or static cards -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Catalog Section with Filters -->
+  <section class="container section" id="catalog">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Verified CDN Media Catalog</h2>
+        <p style="font-size: var(--fs-sm); color: var(--text-2); margin-top: 4px;">
+          Direct streams configured with automatic okhttp header rotation and range seeking.
+        </p>
+      </div>
+
+      <!-- Category Filter Chips -->
+      <div style="display: flex; gap: var(--s2); flex-wrap: wrap;">
+        <button class="chip active filter-category" data-category="all">All Media</button>
+        <button class="chip filter-category" data-category="sci-fi">Sci-Fi</button>
+        <button class="chip filter-category" data-category="action">Action</button>
+        <button class="chip filter-category" data-category="anime">Anime</button>
+        <button class="chip filter-category" data-category="drama">Drama</button>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="product-grid" id="catalog-grid">
+      <!-- Media Cards injected by script -->
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="empty-state">
+      <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="margin: 0 auto 12px; color: var(--text-3);">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <h3 style="font-size: var(--fs-md); font-weight: 700; margin-bottom: 6px;">No streams found</h3>
+      <p style="font-size: var(--fs-sm); color: var(--text-2); margin-bottom: var(--s4);">
+        We couldn't find any stream matching your filters.
+      </p>
+      <button class="btn btn-secondary" id="reset-filters-btn">Clear all filters</button>
+    </div>
+  </section>
+</main>
+
+<!-- Slide-over Drawer: Saved Streams Tray -->
+<div class="drawer-backdrop" id="saved-drawer-backdrop"></div>
+<aside class="drawer" id="saved-drawer" aria-labelledby="saved-drawer-title" role="dialog" aria-modal="true">
+  <div class="drawer-header">
+    <h3 class="drawer-title" id="saved-drawer-title">Bookmarked Streams</h3>
+    <button class="btn-icon" id="close-saved-drawer" aria-label="Close saved drawer">✕</button>
+  </div>
+  <div class="drawer-body" id="saved-list">
+    <p style="font-size: var(--fs-sm); color: var(--text-3); text-align: center; margin-top: 40px;">
+      No streams bookmarked yet. Click the bookmark icon on any media card to save it here.
+    </p>
+  </div>
+  <div class="drawer-footer">
+    <button class="btn btn-secondary" id="clear-saved-btn" style="width: 100%;">Clear All Bookmarks</button>
+  </div>
+</aside>
+
+<!-- Slide-over Drawer: API Reference & Gateway Endpoints -->
+<div class="drawer-backdrop" id="api-drawer-backdrop"></div>
+<aside class="drawer" id="api-drawer" aria-labelledby="api-drawer-title" role="dialog" aria-modal="true">
+  <div class="drawer-header">
+    <h3 class="drawer-title" id="api-drawer-title">API & Gateway Endpoints</h3>
+    <button class="btn-icon" id="close-api-drawer" aria-label="Close API drawer">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div style="margin-bottom: var(--s4);">
+      <h4 style="font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--s1);">Overview</h4>
+      <p style="font-size: var(--fs-xs); color: var(--text-2);">
+        JSMovieBox Media Proxy provides persistent Node.js range-aware proxying with okhttp header spoofing and automatic referer failover.
+      </p>
+    </div>
+
+    <div style="margin-bottom: var(--s4);">
+      <h4 style="font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); text-transform: uppercase;">1. Range Playback Proxy</h4>
+      <code style="display: block; font-size: 11px; background: var(--surface); padding: 8px; border-radius: var(--r-sm); margin: 6px 0;">GET /api/proxy?url=ENCODED_URL</code>
+      <p style="font-size: var(--fs-xs); color: var(--text-2);">Preserves Range, Content-Range, Content-Length, and Accept-Ranges headers for video scrub/seek.</p>
+    </div>
+
+    <div style="margin-bottom: var(--s4);">
+      <h4 style="font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); text-transform: uppercase;">2. Download Proxy</h4>
+      <code style="display: block; font-size: 11px; background: var(--surface); padding: 8px; border-radius: var(--r-sm); margin: 6px 0;">GET /api/proxy-download?url=ENCODED_URL&name=Title&quality=720p</code>
+      <p style="font-size: var(--fs-xs); color: var(--text-2);">Injects Content-Disposition attachment header for clean browser downloads.</p>
+    </div>
+
+    <div style="margin-bottom: var(--s4);">
+      <h4 style="font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); text-transform: uppercase;">3. Service Health</h4>
+      <code style="display: block; font-size: 11px; background: var(--surface); padding: 8px; border-radius: var(--r-sm); margin: 6px 0;">GET /health</code>
+      <p style="font-size: var(--fs-xs); color: var(--text-2);">Returns JSON status confirming service uptime and node container readiness.</p>
+    </div>
+
+    <div style="margin-top: var(--s5);">
+      <h4 style="font-size: var(--fs-sm); font-weight: 700; margin-bottom: var(--s2);">Vercel Integration Code</h4>
+      <pre style="background: var(--surface); padding: 12px; border-radius: var(--r-sm); font-size: 11px; overflow-x: auto; font-family: ui-monospace, monospace;"><code>// In your Vercel frontend / API route:
+const PROXY = "__PUBLIC_BASE_URL__";
+const streamUrl = `${PROXY}/api/proxy?url=${encodeURIComponent(rawCdnUrl)}`;</code></pre>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <a href="https://t.me/TheWhiteWraith" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width: 100%;">
+      Contact Developer on Telegram
+    </a>
+  </div>
+</aside>
+
+<!-- Stream Preview Modal with HTML5 Video Player -->
+<div class="modal-backdrop" id="player-modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-title" style="font-size: var(--fs-md); font-weight: 700;">Stream Inspector</h3>
+      <button class="btn-icon" id="close-modal-btn" aria-label="Close stream player">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="video-container">
+        <video id="modal-video-player" controls preload="metadata" playsinline poster="">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+
+      <div style="display: flex; gap: var(--s2); margin-bottom: var(--s3);">
+        <button class="btn btn-primary" id="modal-copy-stream-btn" style="flex: 1; height: 38px;">
+          Copy Proxy Stream URL
+        </button>
+        <button class="btn btn-secondary" id="modal-download-btn" style="flex: 1; height: 38px;">
+          Direct Download MP4
+        </button>
+      </div>
+
+      <table class="specs-table">
+        <tbody>
+          <tr>
+            <td>Target Stream</td>
+            <td id="modal-spec-name">Loading...</td>
+          </tr>
+          <tr>
+            <td>CDN Host</td>
+            <td id="modal-spec-host">Loading...</td>
+          </tr>
+          <tr>
+            <td>Resolution / Bitrate</td>
+            <td id="modal-spec-quality">Loading...</td>
+          </tr>
+          <tr>
+            <td>Proxy Stream URL</td>
+            <td id="modal-spec-proxy">Loading...</td>
+          </tr>
+          <tr>
+            <td>Range Seeking</td>
+            <td style="color: var(--good); font-weight: 600;">HTTP 206 Partial Content Supported</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Feedback -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#22c55e">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+  </svg>
+  <span id="toast-message">Copied to clipboard!</span>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div style="display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2);">
+          <span style="font-size: 20px;">🐉</span>
+          <strong style="color: var(--text); font-size: var(--fs-md);">JSMovieBox Media Proxy</strong>
+        </div>
+        <p style="max-width: 380px; font-size: var(--fs-sm); line-height: 1.6; margin-bottom: var(--s4);">
+          Engineered by <strong>ᴊᴏʜɴ sɴᴏᴡ🐉</strong>. High-performance media relay with range header pass-through, user-agent spoofing, and automatic CDN retry logic for seamless video playback.
+        </p>
+        <div style="display: flex; gap: var(--s2); flex-wrap: wrap;">
+          <a href="https://wa.me/639302192389" target="_blank" rel="noopener noreferrer" class="social-pill">
+            <span>💬</span> WhatsApp: +63 930 219 2389
+          </a>
+          <a href="https://t.me/TheWhiteWraith" target="_blank" rel="noopener noreferrer" class="social-pill">
+            <span>✈️</span> Telegram: @TheWhiteWraith
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Endpoints</h4>
+        <ul class="footer-links">
+          <li><a href="/api/proxy?url=test">/api/proxy (Stream)</a></li>
+          <li><a href="/api/proxy-download?url=test">/api/proxy-download</a></li>
+          <li><a href="/health">/health (Service Status)</a></li>
+          <li><a href="/api">/api (Metadata)</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Gateway Specs</h4>
+        <ul class="footer-links">
+          <li><span>Runtime: Node 20+</span></li>
+          <li><span>HTTP Range: Supported</span></li>
+          <li><span>CORS: Access-Control-Allow *</span></li>
+          <li><span>Edge: Cloudflare Protected</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>
+        © <span id="current-year">2026</span> <strong>ᴊᴏʜɴ sɴᴏᴡ🐉</strong>. All rights reserved.
+      </div>
+      <div>
+        Origin: <code>__PUBLIC_BASE_URL__</code>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Catalog Data
+const CATALOG = [
+  {
+    id: "dune-2",
+    title: "Dune: Part Two (2024)",
+    category: "sci-fi",
+    seller: "CDN: bcdnxw.hakunaymatata.com",
+    badge: "4K UHD",
+    bitrate: "26.4 Mbps",
+    origSize: "50 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.9",
+    votes: "18.2k",
+    codec: "HEVC · AAC 5.1",
+    img: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    cdnUrl: "https://bcdnxw.hakunaymatata.com/media/dune_part_two_4k.mp4"
+  },
+  {
+    id: "interstellar",
+    title: "Interstellar (2014)",
+    category: "sci-fi",
+    seller: "CDN: pbcdnw.aoneroom.com",
+    badge: "IMAX ENHANCED",
+    bitrate: "22.1 Mbps",
+    origSize: "40 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.9",
+    votes: "42.1k",
+    codec: "H.265 · Dolby Atmos",
+    img: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    cdnUrl: "https://pbcdnw.aoneroom.com/stream/interstellar_imax.mp4"
+  },
+  {
+    id: "spider-verse",
+    title: "Spider-Man: Across the Spider-Verse",
+    category: "action",
+    seller: "CDN: cacdn.hakunaymatata.com",
+    badge: "1080p 60FPS",
+    bitrate: "18.5 Mbps",
+    origSize: "32 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.8",
+    votes: "24.7k",
+    codec: "H.264 · Stereo",
+    img: "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    cdnUrl: "https://cacdn.hakunaymatata.com/video/spiderman_spiderverse.mp4"
+  },
+  {
+    id: "oppenheimer",
+    title: "Oppenheimer (2023)",
+    category: "drama",
+    seller: "CDN: api.zstlab.cyou",
+    badge: "4K UHD",
+    bitrate: "28.0 Mbps",
+    origSize: "55 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.9",
+    votes: "31.5k",
+    codec: "HEVC · FLAC 5.1",
+    img: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    cdnUrl: "https://api.zstlab.cyou/hls/oppenheimer_master.mp4"
+  },
+  {
+    id: "cyberpunk",
+    title: "Cyberpunk: Edgerunners (Season 1)",
+    category: "anime",
+    seller: "CDN: zstlab.cyou",
+    badge: "1080p Hi10P",
+    bitrate: "14.2 Mbps",
+    origSize: "28 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.8",
+    votes: "19.8k",
+    codec: "Hi10P · Dual Audio",
+    img: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    cdnUrl: "https://zstlab.cyou/episodes/edgerunners_s01e01.mp4"
+  },
+  {
+    id: "dark-knight",
+    title: "The Dark Knight (2008)",
+    category: "action",
+    seller: "CDN: pbcdnw.aoneroom.com",
+    badge: "4K REMASTER",
+    bitrate: "25.0 Mbps",
+    origSize: "48 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.9",
+    votes: "55.4k",
+    codec: "IMAX · DTS-HD",
+    img: "https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    cdnUrl: "https://pbcdnw.aoneroom.com/vault/dark_knight_4k.mp4"
+  },
+  {
+    id: "suzume",
+    title: "Suzume no Tojimari (2022)",
+    category: "anime",
+    seller: "CDN: cacdn.hakunaymatata.com",
+    badge: "1080p FHD",
+    bitrate: "16.0 Mbps",
+    origSize: "30 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.7",
+    votes: "11.3k",
+    codec: "10-bit · TrueHD",
+    img: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    cdnUrl: "https://cacdn.hakunaymatata.com/anime/suzume_2022.mp4"
+  },
+  {
+    id: "blade-runner",
+    title: "Blade Runner 2049",
+    category: "sci-fi",
+    seller: "CDN: bcdnxw.hakunaymatata.com",
+    badge: "4K HDR",
+    bitrate: "27.5 Mbps",
+    origSize: "52 Mbps",
+    reward: "Range-Seeking OK",
+    rating: "4.8",
+    votes: "28.6k",
+    codec: "HDR10 · Atmos 7.1",
+    img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80",
+    sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    cdnUrl: "https://bcdnxw.hakunaymatata.com/cdn/blade_runner_2049_uhd.mp4"
+  }
+];
+
+// State
+let savedIds = JSON.parse(localStorage.getItem("jsmoviebox_saved") || "[]");
+let currentCategory = "all";
+let searchQuery = "";
+const publicBaseUrl = "__PUBLIC_BASE_URL__".startsWith("__") ? window.location.origin : "__PUBLIC_BASE_URL__";
+
+// Toast Helper
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  const msgEl = document.getElementById("toast-message");
+  msgEl.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 3200);
+}
+
+// Copy Helper
+function copyText(text, label = "Copied to clipboard!") {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast(label);
+  }).catch(() => {
+    showToast("Copy failed");
+  });
+}
+
+// Card Renderer
+function renderCard(item) {
+  const isSaved = savedIds.includes(item.id);
+  const proxyUrl = `${publicBaseUrl}/api/proxy?url=${encodeURIComponent(item.cdnUrl)}`;
+  const downloadUrl = `${publicBaseUrl}/api/proxy-download?url=${encodeURIComponent(item.cdnUrl)}&name=${encodeURIComponent(item.title.replace(/[^a-zA-Z0-9]/g, "_"))}&quality=HD`;
+
+  return `
+    <article class="item-card" data-id="${item.id}" data-category="${item.category}">
+      <div class="card-media-wrap">
+        <img class="card-img" src="${item.img}" alt="${item.title}" loading="lazy" width="300" height="375">
+        <span class="card-badge">${item.badge}</span>
+        <button
+          type="button"
+          class="card-save-btn"
+          aria-label="${isSaved ? 'Remove from bookmarks' : 'Bookmark this stream'}"
+          aria-pressed="${isSaved}"
+          data-id="${item.id}"
+        >
+          <svg width="18" height="18" fill="${isSaved ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="card-body">
+        <div class="card-seller">${item.seller}</div>
+        <h3 class="card-title">${item.title}</h3>
+
+        <div class="card-price-row">
+          <span class="card-bitrate tabular">${item.bitrate}</span>
+          <span class="card-size tabular">${item.origSize}</span>
+          <span class="card-reward">${item.reward}</span>
+        </div>
+
+        <div class="card-meta-row">
+          <span class="card-rating">
+            <span class="card-rating-star">★</span>
+            <span class="tabular">${item.rating}</span>
+            <span style="color: var(--text-3);">(${item.votes})</span>
+          </span>
+          <span class="tabular">${item.codec}</span>
+        </div>
+
+        <div class="card-actions">
+          <button type="button" class="card-action-btn open-player-btn" data-id="${item.id}">
+            <span>▶</span> Inspect & Stream
+          </button>
+          <button type="button" class="card-action-btn copy-card-link-btn" data-url="${proxyUrl}" title="Copy Proxy Link">
+            <span>🔗</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+// Render Catalog Grid
+function renderCatalog() {
+  const grid = document.getElementById("catalog-grid");
+  const emptyState = document.getElementById("empty-state");
+
+  const filtered = CATALOG.filter(item => {
+    const matchesCat = currentCategory === "all" || item.category === currentCategory;
+    const matchesSearch = !searchQuery ||
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.seller.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCat && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = "";
+    emptyState.style.display = "block";
+  } else {
+    emptyState.style.display = "none";
+    grid.innerHTML = filtered.map(renderCard).join("");
+  }
+
+  attachCardEvents();
+}
+
+// Render Rail
+function renderRail() {
+  const rail = document.getElementById("trending-rail");
+  rail.innerHTML = CATALOG.slice(0, 5).map(item => `
+    <div class="rail-item">
+      ${renderCard(item)}
+    </div>
+  `).join("");
+}
+
+// Attach Event Listeners to Cards
+function attachCardEvents() {
+  // Bookmark toggle
+  document.querySelectorAll(".card-save-btn").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.id;
+      if (savedIds.includes(id)) {
+        savedIds = savedIds.filter(x => x !== id);
+        showToast("Removed from bookmarks");
+      } else {
+        savedIds.push(id);
+        showToast("Added to bookmarks");
+      }
+      localStorage.setItem("jsmoviebox_saved", JSON.stringify(savedIds));
+      updateSavedBadge();
+      renderCatalog();
+      renderRail();
+      renderSavedList();
+    };
+  });
+
+  // Open Player Modal
+  document.querySelectorAll(".open-player-btn").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.id;
+      const item = CATALOG.find(x => x !== null && x.id === id);
+      if (item) openModal(item);
+    };
+  });
+
+  // Copy Direct Link Button
+  document.querySelectorAll(".copy-card-link-btn").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      copyText(btn.dataset.url, "Proxy stream URL copied!");
+    };
+  });
+}
+
+// Saved Badge & List
+function updateSavedBadge() {
+  const badge = document.getElementById("saved-badge");
+  badge.textContent = savedIds.length;
+}
+
+function renderSavedList() {
+  const listEl = document.getElementById("saved-list");
+  const savedItems = CATALOG.filter(x => savedIds.includes(x.id));
+
+  if (savedItems.length === 0) {
+    listEl.innerHTML = `
+      <p style="font-size: var(--fs-sm); color: var(--text-3); text-align: center; margin-top: 40px;">
+        No streams bookmarked yet. Click the bookmark icon on any media card to save it here.
+      </p>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = savedItems.map(item => {
+    const proxyUrl = `${publicBaseUrl}/api/proxy?url=${encodeURIComponent(item.cdnUrl)}`;
+    return `
+      <div style="display: flex; gap: var(--s3); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line);">
+        <img src="${item.img}" style="width: 52px; height: 65px; object-fit: cover; border-radius: var(--r-sm);" alt="${item.title}">
+        <div style="flex: 1; min-width: 0;">
+          <h4 style="font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${item.title}</h4>
+          <span style="font-size: 11px; color: var(--text-3);">${item.badge} · ${item.bitrate}</span>
+          <div style="display: flex; gap: var(--s2); margin-top: 4px;">
+            <button class="btn btn-secondary open-player-btn" data-id="${item.id}" style="height: 28px; padding: 0 8px; font-size: 11px;">Play</button>
+            <button class="btn btn-ghost copy-btn" data-copy="${proxyUrl}" style="height: 28px; padding: 0 8px; font-size: 11px;">Copy Link</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  listEl.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.onclick = () => copyText(btn.dataset.copy, "Proxy URL copied!");
+  });
+
+  listEl.querySelectorAll(".open-player-btn").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.id;
+      const item = CATALOG.find(x => x.id === id);
+      if (item) {
+        document.getElementById("saved-drawer").classList.remove("active");
+        document.getElementById("saved-drawer-backdrop").classList.remove("active");
+        openModal(item);
+      }
+    };
+  });
+}
+
+// Modal Player Handler
+function openModal(item) {
+  const modalBackdrop = document.getElementById("player-modal-backdrop");
+  const video = document.getElementById("modal-video-player");
+
+  document.getElementById("modal-title").textContent = item.title;
+  document.getElementById("modal-spec-name").textContent = item.title;
+  document.getElementById("modal-spec-host").textContent = item.seller;
+  document.getElementById("modal-spec-quality").textContent = `${item.badge} · ${item.bitrate}`;
+
+  const proxyUrl = `${publicBaseUrl}/api/proxy?url=${encodeURIComponent(item.cdnUrl)}`;
+  const downloadUrl = `${publicBaseUrl}/api/proxy-download?url=${encodeURIComponent(item.cdnUrl)}&name=${encodeURIComponent(item.title.replace(/[^a-zA-Z0-9]/g, "_"))}&quality=HD`;
+
+  document.getElementById("modal-spec-proxy").textContent = proxyUrl;
+
+  document.getElementById("modal-copy-stream-btn").onclick = () => copyText(proxyUrl, "Proxy stream URL copied!");
+  document.getElementById("modal-download-btn").onclick = () => window.open(downloadUrl, "_blank");
+
+  // Load preview sample video
+  video.src = item.sampleVideo;
+  modalBackdrop.classList.add("active");
+}
+
+function closeModal() {
+  const modalBackdrop = document.getElementById("player-modal-backdrop");
+  const video = document.getElementById("modal-video-player");
+  video.pause();
+  video.src = "";
+  modalBackdrop.classList.remove("active");
+}
+
+// Workbench Logic
+function updateWorkbench() {
+  const input = document.getElementById("workbench-raw-url");
+  const rawUrl = input.value.trim() || "https://bcdnxw.hakunaymatata.com/media/dune_part_two_4k.mp4";
+
+  const proxyStream = `${publicBaseUrl}/api/proxy?url=${encodeURIComponent(rawUrl)}`;
+  const proxyDownload = `${publicBaseUrl}/api/proxy-download?url=${encodeURIComponent(rawUrl)}&name=media_stream&quality=1080p`;
+
+  document.getElementById("proxy-stream-output").textContent = proxyStream;
+  document.getElementById("proxy-download-output").textContent = proxyDownload;
+}
+
+// Init
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("current-year").textContent = new Date().getFullYear();
+
+  renderCatalog();
+  renderRail();
+  updateSavedBadge();
+  renderSavedList();
+  updateWorkbench();
+
+  // Theme Toggle
+  const themeBtn = document.getElementById("theme-btn");
+  themeBtn.onclick = () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const next = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("jsmoviebox_theme", next);
+    showToast(`Switched to ${next} mode`);
+  };
+
+  const savedTheme = localStorage.getItem("jsmoviebox_theme");
+  if (savedTheme) {
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }
+
+  // Search input & chips
+  const searchInput = document.getElementById("main-search");
+  const searchClear = document.getElementById("search-clear");
+
+  searchInput.oninput = (e) => {
+    searchQuery = e.target.value;
+    searchClear.style.display = searchQuery ? "flex" : "none";
+    renderCatalog();
+  };
+
+  searchClear.onclick = () => {
+    searchInput.value = "";
+    searchQuery = "";
+    searchClear.style.display = "none";
+    renderCatalog();
+  };
+
+  document.querySelectorAll(".chip[data-search]").forEach(chip => {
+    chip.onclick = () => {
+      searchInput.value = chip.dataset.search;
+      searchQuery = chip.dataset.search;
+      searchClear.style.display = "flex";
+      renderCatalog();
+      document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+    };
+  });
+
+  // Category Filters
+  document.querySelectorAll(".filter-category").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".filter-category").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentCategory = btn.dataset.category;
+      renderCatalog();
+    };
+  });
+
+  document.getElementById("reset-filters-btn").onclick = () => {
+    currentCategory = "all";
+    searchQuery = "";
+    searchInput.value = "";
+    searchClear.style.display = "none";
+    document.querySelectorAll(".filter-category").forEach(b => b.classList.remove("active"));
+    document.querySelector(".filter-category[data-category='all']").classList.add("active");
+    renderCatalog();
+  };
+
+  // Saved Tray Drawer
+  const savedBtn = document.getElementById("saved-tray-btn");
+  const savedDrawer = document.getElementById("saved-drawer");
+  const savedBackdrop = document.getElementById("saved-drawer-backdrop");
+  const closeSaved = document.getElementById("close-saved-drawer");
+
+  savedBtn.onclick = () => {
+    renderSavedList();
+    savedDrawer.classList.add("active");
+    savedBackdrop.classList.add("active");
+  };
+
+  closeSaved.onclick = () => {
+    savedDrawer.classList.remove("active");
+    savedBackdrop.classList.remove("active");
+  };
+
+  savedBackdrop.onclick = () => {
+    savedDrawer.classList.remove("active");
+    savedBackdrop.classList.remove("active");
+  };
+
+  document.getElementById("clear-saved-btn").onclick = () => {
+    savedIds = [];
+    localStorage.setItem("jsmoviebox_saved", JSON.stringify(savedIds));
+    updateSavedBadge();
+    renderSavedList();
+    renderCatalog();
+    renderRail();
+    showToast("Cleared bookmarks");
+  };
+
+  // API Reference Drawer
+  const apiBtn = document.getElementById("api-drawer-btn");
+  const apiDrawer = document.getElementById("api-drawer");
+  const apiBackdrop = document.getElementById("api-drawer-backdrop");
+  const closeApi = document.getElementById("close-api-drawer");
+
+  apiBtn.onclick = () => {
+    apiDrawer.classList.add("active");
+    apiBackdrop.classList.add("active");
+  };
+
+  closeApi.onclick = () => {
+    apiDrawer.classList.remove("active");
+    apiBackdrop.classList.remove("active");
+  };
+
+  apiBackdrop.onclick = () => {
+    apiDrawer.classList.remove("active");
+    apiBackdrop.classList.remove("active");
+  };
+
+  // Modal Player Close
+  document.getElementById("close-modal-btn").onclick = closeModal;
+  document.getElementById("player-modal-backdrop").onclick = (e) => {
+    if (e.target === document.getElementById("player-modal-backdrop")) closeModal();
+  };
+
+  // Workbench Actions
+  document.getElementById("workbench-convert-btn").onclick = updateWorkbench;
+  document.getElementById("load-sample-btn").onclick = () => {
+    document.getElementById("workbench-raw-url").value = "https://pbcdnw.aoneroom.com/stream/interstellar_imax.mp4";
+    updateWorkbench();
+    showToast("Loaded Interstellar sample URL");
+  };
+
+  document.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.onclick = () => {
+      const targetId = btn.dataset.target;
+      const text = document.getElementById(targetId).textContent;
+      copyText(text);
+    };
+  });
+
+  document.getElementById("copy-curl-btn").onclick = () => {
+    const streamUrl = document.getElementById("proxy-stream-output").textContent;
+    const curl = `curl -i -H "Range: bytes=0-1048575" "${streamUrl}"`;
+    copyText(curl, "cURL command copied!");
+  };
+
+  document.getElementById("test-play-btn").onclick = () => {
+    openModal({
+      id: "workbench-test",
+      title: "Workbench Preview Stream",
+      seller: "Custom Raw Upstream URL",
+      badge: "STREAM TEST",
+      bitrate: "Dynamic",
+      cdnUrl: document.getElementById("workbench-raw-url").value.trim() || "https://bcdnxw.hakunaymatata.com/media/dune_part_two_4k.mp4",
+      sampleVideo: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
+    });
+  };
+
+  // Escape key handler
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeModal();
+      savedDrawer.classList.remove("active");
+      savedBackdrop.classList.remove("active");
+      apiDrawer.classList.remove("active");
+      apiBackdrop.classList.remove("active");
+    }
+  });
+});
+</script>
+</body>
+</html>
