@@ -2,7 +2,7 @@ const port = Number(process.env.PORT || process.env.SERVER_PORT || 5000)
 
 const config = {
   // Public Cloudflare hostname for this dedicated proxy service.
-  publicBaseUrl: process.env.PUBLIC_BASE_URL || "https://proxy.klyphic.in",
+  publicBaseUrl: process.env.PUBLIC_BASE_URL || "https://proxy.fastdevelopers.in",
   cloudflareTunnelId: process.env.CLOUDFLARE_TUNNEL_ID || "",
   // cloudflared runs beside the proxy, so route to the local listener.
   cloudflareServiceUrl: process.env.CLOUDFLARE_SERVICE_URL || `http://127.0.0.1:${port}`,

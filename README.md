@@ -52,7 +52,7 @@ npm start
 
 ```env
 PORT=5000
-PUBLIC_BASE_URL=https://proxy.klyphic.in
+PUBLIC_BASE_URL=https://proxy.fastdevelopers.in
 PROXY_CLIENT_IP=YOUR_VPS_PUBLIC_IP
 CDN_USER_AGENT=okhttp/4.12.0
 FORCE_REFERER_DOMAIN=https://fmoviesunblocked.net/
