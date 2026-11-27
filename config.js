@@ -12,7 +12,7 @@ const config = {
   // If empty, index.js detects the actual public outbound IPv4 at startup.
   proxyClientIp: process.env.PROXY_CLIENT_IP || "",
   cdnUserAgent: process.env.CDN_USER_AGENT || "okhttp/4.12.0",
-  referer: process.env.FORCE_REFERER_DOMAIN || "https://fmoviesunblocked.net/",
+  referer: process.env.FORCE_REFERER_DOMAIN || "https://moviebox.pk/",
 }
 
 export default config

@@ -18,9 +18,11 @@ let cloudflareChild = null
 let restartTimer
 let shuttingDown = false
 const MEDIA_HOSTS = new Set([
+  "bcdnw.hakunaymatata.com",
   "bcdnxw.hakunaymatata.com",
   "pbcdnw.aoneroom.com",
   "cacdn.hakunaymatata.com",
+  "valiw.hakunaymatata.com",
   "api.zstlab.cyou",
   "zstlab.cyou",
 ])
@@ -89,8 +91,10 @@ async function upstream(target, req) {
     ...(req.headers["if-range"] ? { "If-Range": req.headers["if-range"] } : {}),
   }
   let response = await fetch(target, { method, headers: base, redirect: "follow" })
-  if (![403, 426, 429].includes(response.status)) return response
-  for (const referer of ["https://h5.aoneroom.com/", "https://movieboxapp.in/", "https://moviebox.pk/"]) {
+  if (![403, 426, 428, 429].includes(response.status)) return response
+  for (const referer of ["https://moviebox.pk/", "https://movieboxapp.in/", "https://h5.aoneroom.com/", "https://fmoviesunblocked.net/"]) {
+    if (referer === config.referer) continue
+    await response.body?.cancel().catch(() => {})
     response = await fetch(target, { method, headers: { ...base, Referer: referer, Origin: referer.replace(/\/$/, "") }, redirect: "follow" })
     if (response.ok) return response
   }
